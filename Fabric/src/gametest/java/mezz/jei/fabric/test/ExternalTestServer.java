@@ -80,6 +80,8 @@ final class ExternalTestServer implements AutoCloseable {
 		};
 	}
 
+	public String commandReport(String command) { return server.commandReport(command); }
+
 	@Override
 	public void close() {
 		server.close();
@@ -149,7 +151,7 @@ final class ExternalTestServer implements AutoCloseable {
 		public List<String> createCommand(Path serverDirectory, int port) {
 			List<String> command = new ArrayList<>();
 			command.add(ExternalServerProcess.javaBinary());
-			command.add("-Xmx1G");
+			command.add("-Xmx" + System.getProperty("jei.test.externalServerHeap", "1G"));
 			addJvmArguments(command, port);
 			command.add("-cp");
 			command.add(classpath(serverDirectory));

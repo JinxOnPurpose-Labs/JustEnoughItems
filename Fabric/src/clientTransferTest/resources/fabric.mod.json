@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "id": "jei-test-client-transfer",
+  "version": "1.0.0",
+  "name": "JEI Personal Client Transfer Tests",
+  "environment": "client",
+  "entrypoints": {
+    "fabric-client-gametest": ["mezz.jei.fabric.test.ClientOnlyCraftingClientGameTest"]
+  },
+  "depends": {"jei": "*", "jei-test": "*", "fabric-api": "*"}
+}
