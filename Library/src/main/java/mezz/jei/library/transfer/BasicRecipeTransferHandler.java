@@ -105,7 +105,7 @@ public class BasicRecipeTransferHandler<C extends AbstractContainerMenu, R> impl
 		boolean doTransfer,
 		@Nullable IRecipeTransferContext<R, C> context
 	) {
-		if (!serverConnection.isJeiOnServer()) {
+		if (!serverConnection.isJeiOnServer() && !ClientCraftingTransfer.supports(container, transferInfo.getRecipeType())) {
 			Component tooltipMessage = Component.translatable("jei.tooltip.error.recipe.transfer.no.server");
 			return handlerHelper.createUserErrorWithTooltip(tooltipMessage);
 		}
@@ -127,6 +127,11 @@ public class BasicRecipeTransferHandler<C extends AbstractContainerMenu, R> impl
 		List<IRecipeSlotView> inputItemSlotViews = recipeSlotsView.getSlotViews(RecipeIngredientRole.INPUT);
 		if (!validateRecipeView(transferInfo, container, craftingSlots, inputItemSlotViews)) {
 			return handlerHelper.createInternalError();
+		}
+
+		if (!serverConnection.isJeiOnServer()) {
+			return ClientCraftingTransfer.transfer(container, player, craftingSlots, inventorySlots, stackHelper,
+				inputItemSlotViews, handlerHelper, maxTransfer, doTransfer, context);
 		}
 
 		InventoryState inventoryState = getInventoryState(craftingSlots, inventorySlots, player, container, transferInfo);

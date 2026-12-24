@@ -4,6 +4,8 @@ import mezz.jei.common.input.InputPhase;
 import mezz.jei.common.input.UserInput;
 import mezz.jei.fabric.events.JeiScreenEvents;
 import mezz.jei.gui.events.GuiEventHandler;
+import mezz.jei.library.transfer.ClientCraftingTransfer;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import mezz.jei.gui.input.ClientInputHandler;
 import mezz.jei.gui.input.PinnedTooltipManager;
 import mezz.jei.gui.startup.JeiEventHandlers;
@@ -36,6 +38,8 @@ public class EventRegistration {
 	}
 
 	private void registerEvents() {
+		ClientCraftingTransfer.enableFabric();
+		ClientTickEvents.END_CLIENT_TICK.register(ClientCraftingTransfer::tick);
 		ScreenEvents.BEFORE_INIT.register((client, screen, scaledWidth, scaledHeight) -> registerScreenEvents(screen));
 		ScreenEvents.AFTER_INIT.register(this::afterInit);
 		JeiScreenEvents.DRAW_FOREGROUND.register(this::drawForeground);
@@ -154,6 +158,7 @@ public class EventRegistration {
 	}
 
 	public void clear() {
+		ClientCraftingTransfer.cancel();
 		if (clientInputHandler != null) {
 			clientInputHandler.onGuiChanged();
 		}

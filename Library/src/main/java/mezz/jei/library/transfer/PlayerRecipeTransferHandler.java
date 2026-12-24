@@ -58,7 +58,7 @@ public class PlayerRecipeTransferHandler implements IRecipeTransferHandler<Inven
 	@Nullable
 	@Override
 	public IRecipeTransferError transferRecipe(InventoryMenu container, RecipeHolder<CraftingRecipe> recipe, IRecipeSlotsView recipeSlotsView, Player player, boolean maxTransfer, boolean doTransfer) {
-		if (!handlerHelper.recipeTransferHasServerSupport()) {
+		if (!handlerHelper.recipeTransferHasServerSupport() && !ClientCraftingTransfer.supports(container, RecipeTypes.CRAFTING)) {
 			Component tooltipMessage = Component.translatable("jei.tooltip.error.recipe.transfer.no.server");
 			return this.handlerHelper.createUserErrorWithTooltip(tooltipMessage);
 		}
@@ -78,7 +78,7 @@ public class PlayerRecipeTransferHandler implements IRecipeTransferHandler<Inven
 	@Nullable
 	@Override
 	public IRecipeTransferError transferRecipe(IRecipeTransferContext<RecipeHolder<CraftingRecipe>, InventoryMenu> context, boolean doTransfer) {
-		if (!handlerHelper.recipeTransferHasServerSupport()) {
+		if (!handlerHelper.recipeTransferHasServerSupport() && !ClientCraftingTransfer.supports(context.getContainer(), RecipeTypes.CRAFTING)) {
 			Component tooltipMessage = Component.translatable("jei.tooltip.error.recipe.transfer.no.server");
 			return this.handlerHelper.createUserErrorWithTooltip(tooltipMessage);
 		}

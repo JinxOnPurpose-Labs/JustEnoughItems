@@ -1,0 +1,10 @@
+# Fast-batch verification, 32.5.0.18+jinx-client.2
+
+- Minecraft26.4, Java25, Fabric Loader0.20.1, Fabric API0.169.4+26.4.1, Mezz Config0.7.6. No26.4.1 game acceptance claim.
+- 161 library tests, no failures/errors/skips; added stress-size assertion within existing tests. Spotless without suppression, Fabric build/access-widener/3939 bundled-class bytecode checks and six required Fabric server game tests pass.
+- Two successful real client-to-disposable-vanilla-server runs without server JEI. Final aggregate has nine scenarios: player/table normal and max (four), nine-way512-wheat maximum fill, immediate manual result-taking, API-open recipe view, before-first-action window cancellation, before-first-action snapshot mismatch. Final run one aggregate/zero failures/errors/skips.
+- Actual JEI button controller restores the original parent container before dispatch; API-open recipe view also supported. Every normal transfer is asserted complete in one call to the production tick driver, with empty cursor. No timing sleeps/settling in production.
+- Server-reported inventory counts AND empty cursor checked independently with bounded test-only polling. Exactly two expected transfer rejection messages in the final log, from the deliberately invalid window/snapshot cases; no rejection message from normal transfers or immediate manual crafting.
+- Eleven changed production/nested classes match the shaded JAR byte-for-byte; metadata/license/no test fixtures/private paths checked independently. Original .1 published JAR remains unchanged. Checksums are in SHA256SUMS.
+
+Tests use final compiled development-runtime code, NOT a separate launch of the shaded distribution JAR. No full owner-modpack/physical-user/custom-machine/anti-cheat acceptance claim. Ordinary server rules and corrections remain authoritative. User result-taking is simulated by the test fixture ONLY; production fallback never targets the result slot. Real interruption checks remain enabled, with short sanitized reasons instead of generic long warnings.

@@ -212,6 +212,7 @@ fabricApi {
 
 // Fabric selects client GameTests by mod id. Input tests run against both key mapping backends.
 val gametestInputSourceSet = sourceSets.create("gametestInput")
+val clientTransferTestSourceSet = sourceSets.create("clientTransferTest")
 val gametestWithoutAmecsSourceSet = sourceSets.create("gametestWithoutAmecs") {
     runtimeClasspath += sourceSets.named("gametest").get().runtimeClasspath.filter {
         !it.name.startsWith("amecs-key-modifiers-") && !it.name.startsWith("amecs-key-mapping-matchers-")
@@ -220,6 +221,7 @@ val gametestWithoutAmecsSourceSet = sourceSets.create("gametestWithoutAmecs") {
 
 dependencies {
     "gametestRuntimeOnly"(gametestInputSourceSet.output)
+    "gametestRuntimeOnly"(clientTransferTestSourceSet.output)
     "gametestCompileOnly"(amecsDependency) { isTransitive = false }
     if (!providers.gradleProperty("amecsTestJar").isPresent) {
         "gametestRuntimeOnly"(amecsDependency) { isTransitive = false }
@@ -311,14 +313,14 @@ loom {
             environmentVars.put("SDL_MAC_BACKGROUND_APP", "1")
             environmentVars.put("SDL_WINDOW_ACTIVATE_WHEN_SHOWN", "0")
             environmentVars.put("SDL_WINDOW_ACTIVATE_WHEN_RAISED", "0")
-            systemProperties.put("fabric.client.gametest.modid", "${modId}-test,${modId}-test-input")
+            systemProperties.put("fabric.client.gametest.modid", if (providers.gradleProperty("clientTransferOnlyTest").isPresent) "jei-test-client-transfer" else "${modId}-test,${modId}-test-input")
         }
         create("clientGameTestWithoutAmecs") {
             inherit(named("clientGameTest").get())
             displayName.set("Fabric Client GameTest Without AMECS")
             sourceSet.set(gametestWithoutAmecsSourceSet.name)
             runDirectory.set(clientGameTestWithoutAmecsRunDirectory.get().asFile)
-            systemProperties.put("fabric.client.gametest.modid", "${modId}-test-input")
+            systemProperties.put("fabric.client.gametest.modid", if (providers.gradleProperty("clientTransferOnlyTest").isPresent) "jei-test-client-transfer" else "${modId}-test-input")
             systemProperties.put("jei.test.variant", "without-amecs")
         }
     }

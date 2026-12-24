@@ -146,6 +146,24 @@ public final class ExternalServerProcess implements AutoCloseable {
 		waitUntilLogged(readyMessage, deadline);
 	}
 
+	/** Console access to this fixture's owned disposable localhost server only. */
+	public String commandReport(String command) {
+		if (command.indexOf('\n') >= 0 || command.indexOf('\r') >= 0)
+			throw new IllegalArgumentException("One console line required");
+		String begin = "JEI command begin " + UUID.randomUUID();
+		String end = "JEI command end " + UUID.randomUUID();
+		sendCommand("say " + begin);
+		sendCommand(command);
+		sendCommand("say " + end);
+		waitUntilLogged(end, Instant.now().plusSeconds(30));
+		try {
+			String text = Files.readString(serverLog);
+			return text.substring(text.lastIndexOf(begin) + begin.length(), text.lastIndexOf(end));
+		} catch (IOException e) {
+			throw new AssertionError("Could not read owned test server report", e);
+		}
+	}
+
 	private void sendCommand(String command) {
 		try {
 			processInput.write(command);
