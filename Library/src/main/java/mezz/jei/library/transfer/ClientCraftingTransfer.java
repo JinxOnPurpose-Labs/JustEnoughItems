@@ -27,10 +27,7 @@ public final class ClientCraftingTransfer {
 	private static boolean enabled;
 	@Nullable
 	private static Pending pending;
-	private static final int CLICK_INTERVAL = 2;
 	private static final long DEADLINE_NANOS = 60_000_000_000L;
-	private static final long CLICK_INTERVAL_NANOS = 100_000_000L;
-	private static final long SETTLE_NANOS = 1_000_000_000L;
 	public static void enableFabric() { enabled = true; }
 	public static boolean isRunning() { return pending != null; }
 	public static boolean supports(AbstractContainerMenu menu, IRecipeType<?> type) {
@@ -99,58 +96,52 @@ public final class ClientCraftingTransfer {
 		if (old != null && old.context != null)
 			old.context.completeRecipeTransfer(RecipeTransferResult.REJECTED);
 	}
+	/** Dispatch one bounded batch in one client tick. Completion is local, not server acknowledgement. */
 	public static void tick(Minecraft client) {
 		Pending work = pending;
 		if (work == null)
 			return;
-		long now = System.nanoTime();
-		if (now - work.started > DEADLINE_NANOS || client.player != work.player || client.gameMode == null ||
-			client.player.containerMenu != work.menu || visibleContainer(client) != work.screen
-		) {
-			reject(client);
-			return;
-		}
-		if (work.delay-- > 0 || now < work.nextClick)
-			return;
-		if (work.index == work.plan.clicks().size()) {
-			if (!work.plan.result().matches(work.menu)) {
-				reject(client);
+		for (var click : work.plan.clicks()) {
+			if (!isBound(client, work)) {
+				reject(client, "the crafting window changed or the queued transfer expired");
 				return;
 			}
-			if (work.settledAt == 0)
-				work.settledAt = now;
-			if (now - work.settledAt < SETTLE_NANOS)
-				return; // Predictions may be corrected; not a packet acknowledgement.
-			pending = null;
-			if (work.context != null)
-				work.context.completeRecipeTransfer(RecipeTransferResult.SUCCESS);
+			if (!click.before().matches(work.menu)) {
+				reject(client, "the inventory changed before the next action");
+				return;
+			}
+			Slot slot = work.menu.getSlot(click.slot());
+			boolean allowed;
+			if (work.menu.getCarried().isEmpty())
+				allowed = slot.mayPickup(work.player);
+			else
+				allowed = slot.mayPlace(work.menu.getCarried());
+			if (!allowed) {
+				reject(client, "the slot no longer allows that action");
+				return;
+			}
+			try {
+				client.gameMode.handleContainerInput(work.menu.containerId, click.slot(), click.button(), ContainerInput.PICKUP, client.player);
+			} catch (RuntimeException error) {
+				reject(client, "Minecraft could not complete an inventory action");
+				return;
+			}
+		}
+		if (!isBound(client, work) || !work.plan.result().matches(work.menu)) {
+			reject(client, "the window or final inventory no longer matches the plan");
 			return;
 		}
-		var click = work.plan.clicks().get(work.index);
-		if (!click.before().matches(work.menu)) {
-			reject(client);
-			return;
-		}
-		Slot slot = work.menu.getSlot(click.slot());
-		boolean allowed;
-		if (work.menu.getCarried().isEmpty())
-			allowed = slot.mayPickup(work.player);
-		else
-			allowed = slot.mayPlace(work.menu.getCarried());
-		if (!allowed) {
-			reject(client);
-			return;
-		}
-		try {
-			client.gameMode.handleContainerInput(work.menu.containerId, click.slot(), click.button(), ContainerInput.PICKUP, client.player);
-		} catch (RuntimeException error) {
-			reject(client);
-			return;
-		}
-		work.index++;
-		work.delay = CLICK_INTERVAL - 1;
-		work.nextClick = now + CLICK_INTERVAL_NANOS;
+		pending = null;
+		// Vanilla sends/validates each normal click; later server corrections remain authoritative.
+		if (work.context != null)
+			work.context.completeRecipeTransfer(RecipeTransferResult.SUCCESS);
 	}
+	private static boolean isBound(Minecraft client, Pending work) {
+		return pending == work && System.nanoTime() - work.started <= DEADLINE_NANOS &&
+			client.player == work.player && client.gameMode != null &&
+			client.player.containerMenu == work.menu && visibleContainer(client) == work.screen;
+	}
+
 	@Nullable
 	private static AbstractContainerScreen<?> visibleContainer(Minecraft client) {
 		if (client.gui.screen() instanceof AbstractContainerScreen<?> screen)
@@ -163,11 +154,11 @@ public final class ClientCraftingTransfer {
 			})
 			.filter(AbstractContainerScreen.class::isInstance).map(screen -> (AbstractContainerScreen<?>) screen).orElse(null);
 	}
-	private static void reject(Minecraft client) {
+	private static void reject(Minecraft client, String reason) {
 		cancel();
 		if (client.player != null)
 			client.player.sendSystemMessage(Component.literal(
-				"JEI stopped the client transfer because the window or inventory changed. No drop actions were sent. Check your cursor and inventory before retrying."));
+				"JEI stopped the client transfer: " + reason + ". Check your cursor before retrying."));
 	}
 	private static final class Pending {
 		final AbstractContainerMenu menu;
@@ -176,9 +167,7 @@ public final class ClientCraftingTransfer {
 		@Nullable
 		final IRecipeTransferContext<?, ?> context;
 		final AbstractContainerScreen<?> screen;
-		int index, delay;
 		final long started = System.nanoTime();
-		long nextClick, settledAt;
 		Pending(AbstractContainerMenu menu, Player player, ClientCraftingPlan.Plan plan, @Nullable IRecipeTransferContext<?, ?> context, AbstractContainerScreen<?> screen) {
 			this.menu = menu;
 			this.player = player;

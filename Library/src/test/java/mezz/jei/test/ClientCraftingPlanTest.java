@@ -207,6 +207,7 @@ public class ClientCraftingPlanTest {
 			inputs.add(input(new ItemStack(Items.COBBLESTONE)));
 		var plan = f.plan(inputs, true);
 		assertEquals(56, plan.sets());
+		assertTrue(plan.clicks().size() > 18, "Stress plan must need more than a trivial pick/place per slot");
 		for (int i = 1; i <= 9; i++)
 			assertEquals(56, plan.result().slots().get(i).getCount());
 		f.validate(plan, initial);
